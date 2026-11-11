@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { GameLayout } from '../../components/GameLayout'
 import { GameResult } from '../../components/GameResult'
-import { BasicController } from '../../components/BasicController'
+import {
+  FloatingJoystick,
+  TouchActionButton,
+  TouchSecondaryActionButton,
+  TouchPreferencesModal,
+} from '../../components/touch'
+import { useTouchPreferences } from '../../utils/useTouchPreferences'
+import { getOpacityValue } from '../../utils/touchPreferences'
+import { Pause, Play, Sliders } from 'lucide-react'
 import { GAMES } from '../../data/games'
 import { saveScore, getStats } from '../../utils/storage'
 import { spaceSound } from './space-impact/sound'
@@ -91,6 +99,8 @@ export default function SpaceImpact() {
   const [levelIndex, setLevelIndex] = useState<number>(0)
   const [lcdTheme, setLcdTheme] = useState<LcdTheme>('green')
   const [isGodMode, setIsGodMode] = useState<boolean>(false)
+  const [showPreferences, setShowPreferences] = useState<boolean>(false)
+  const { preferences: touchPrefs } = useTouchPreferences()
 
   // Best score
   const [bestScore, setBestScore] = useState<number>(() => {
@@ -536,23 +546,43 @@ export default function SpaceImpact() {
   }, [])
 
   // -------------------------------------------------------------
-  // Input Binding Handlers
+  // Mobile-First Touch Controls (Floating Joystick, Holdable Fire, Special)
   // -------------------------------------------------------------
-  const handleDirectionPress = useCallback((dir: 'left' | 'right' | 'up' | 'down', pressed: boolean) => {
-    keysDownRef.current[dir] = pressed
+  const handleJoystickChange = useCallback((dir: { up: boolean; down: boolean; left: boolean; right: boolean }) => {
+    keysDownRef.current.up = dir.up
+    keysDownRef.current.down = dir.down
+    keysDownRef.current.left = dir.left
+    keysDownRef.current.right = dir.right
   }, [])
 
-  const handleActionPress = useCallback(
-    (pressed: boolean) => {
-      keysDownRef.current.fire = pressed
-      if (pressed && gameState === 'title') {
-        startNewGame()
-      } else if (pressed && gameState === 'playing') {
-        fireBlaster()
+  const handleFireStart = useCallback(() => {
+    keysDownRef.current.fire = true
+    if (gameState === 'title') {
+      startNewGame()
+    } else if (gameState === 'levelclear') {
+      const nextIdx = levelIndex + 1
+      if (nextIdx < LEVELS.length) {
+        startLevel(nextIdx, false)
+        setGameState('playing')
+      } else {
+        setGameState('victory')
       }
-    },
-    [gameState, startNewGame, fireBlaster],
-  )
+    } else if (gameState === 'gameover' || gameState === 'victory') {
+      startNewGame()
+    } else if (gameState === 'playing') {
+      fireBlaster()
+    }
+  }, [gameState, startNewGame, startLevel, levelIndex, fireBlaster])
+
+  const handleFireEnd = useCallback(() => {
+    keysDownRef.current.fire = false
+  }, [])
+
+  const handleSpecialTrigger = useCallback(() => {
+    if (gameState === 'playing') {
+      fireSpecialWeapon()
+    }
+  }, [gameState, fireSpecialWeapon])
 
   // Keyboard navigation
   useEffect(() => {
@@ -1320,15 +1350,55 @@ export default function SpaceImpact() {
 
   return (
     <GameLayout title={gameMeta.name} description={gameMeta.description} rules={gameMeta.rules}>
-      <div className="flex flex-col items-center justify-center w-full py-1">
-        {/* Top Header stats info */}
-        <div className="flex justify-between items-center w-full max-w-[350px] mb-2 px-3 py-1.5 rounded-xl bg-black/40 border border-white/10 text-xs font-mono font-bold">
-          <span className="text-emerald-400 flex items-center gap-1">
-            🚀 NOKIA 3510i · SPACE IMPACT
-          </span>
-          <span className="text-amber-300">
-            👑 BEST: <span className="text-white ml-1">{bestScore || 0}</span>
-          </span>
+      <div className="flex flex-col items-center justify-center w-full py-1 select-none">
+        {/* Top Header stats and utility options */}
+        <div className="flex justify-between items-center w-full max-w-[360px] mb-2 px-3 py-1.5 rounded-xl bg-black/40 border border-white/10 text-xs font-mono font-bold select-none">
+          <div className="flex items-center gap-2">
+            <span className="text-emerald-400">🚀 {LEVELS[levelIndex].name}</span>
+            <span className="text-amber-300">👑 {bestScore || 0}</span>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setGameState(prev => (prev === 'playing' ? 'paused' : prev === 'paused' ? 'playing' : prev))}
+              className="p-1.5 rounded-lg bg-white/5 border border-white/10 text-slate-300 hover:text-white transition-colors cursor-pointer"
+              title={gameState === 'paused' ? 'Resume' : 'Pause'}
+              aria-label={gameState === 'paused' ? 'Resume' : 'Pause'}
+            >
+              {gameState === 'paused' ? <Play size={14} /> : <Pause size={14} />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setLcdTheme(prev => (prev === 'green' ? 'color' : prev === 'color' ? 'mono' : 'green'))}
+              className="px-2 py-1 rounded-lg bg-white/5 text-[10px] font-mono text-zinc-300 border border-white/10 hover:text-white transition-colors cursor-pointer"
+              title="Switch LCD theme"
+            >
+              🎨 {lcdTheme.toUpperCase()}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsGodMode(prev => !prev)}
+              className={`px-2 py-1 rounded-lg text-[10px] font-mono font-bold border transition-colors cursor-pointer ${
+                isGodMode ? 'bg-amber-400/20 text-amber-300 border-amber-400/60' : 'bg-white/5 text-slate-400 border-white/10'
+              }`}
+              title="Toggle God Mode"
+            >
+              ★ GOD
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowPreferences(true)}
+              className="p-1.5 rounded-lg bg-white/5 border border-white/10 text-slate-300 hover:text-white transition-colors cursor-pointer"
+              title="Controls Settings"
+              aria-label="Controls Settings"
+            >
+              <Sliders size={14} />
+            </button>
+          </div>
         </div>
 
         {/* Authentic Nokia 3510i Bezel Frame */}
@@ -1353,59 +1423,76 @@ export default function SpaceImpact() {
               className="w-full h-full block pointer-events-none select-none"
               title="Nokia 3510i Screen"
             />
+
+            {/* In-Screen Pause Overlay */}
+            {gameState === 'paused' && (
+              <div className="absolute inset-0 bg-black/75 backdrop-blur-xs flex flex-col items-center justify-center p-4 text-center z-20 select-none">
+                <div className="text-cyan-400 font-mono font-black text-lg mb-2">⏸ GAME PAUSED</div>
+                <div className="text-xs text-slate-300 font-mono mb-4">Tap Resume to continue defending Earth</div>
+                <button
+                  type="button"
+                  onClick={() => setGameState('playing')}
+                  className="px-4 py-2 rounded-xl bg-cyan-400 text-black font-bold text-xs flex items-center gap-1.5 active:bg-cyan-300 cursor-pointer"
+                >
+                  <Play size={14} /> Resume Game
+                </button>
+              </div>
+            )}
+
+            {/* In-Screen Title Tap-to-Start Overlay */}
+            {gameState === 'title' && (
+              <div
+                onClick={startNewGame}
+                className="absolute inset-0 z-10 cursor-pointer flex flex-col items-center justify-end pb-3 bg-transparent select-none"
+              >
+                <div className="animate-pulse bg-slate-950/80 px-3 py-1 rounded-full text-[10px] font-mono font-bold text-cyan-300 border border-cyan-400/40">
+                  TAP OR PRESS FIRE TO START
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Unified Retro Basic Controller */}
-        <div className="w-full max-w-md mt-3 sm:mt-4">
-          <BasicController
-            onDirectionPress={handleDirectionPress}
-            onActionPress={handleActionPress}
-            actionLabel="A"
-            actionSublabel="FIRE"
-            actionColor="red"
-            showSecondaryAction={true}
-            onSecondaryActionPress={(pressed) => {
-              if (pressed && gameState === 'playing') {
-                fireSpecialWeapon()
-              }
-            }}
-            secondaryActionLabel="B"
-            secondaryActionSublabel="SPECIAL"
-            secondaryColor="cyan"
-            onSelect={() => {
-              if (gameState === 'title') startNewGame()
-              else if (gameState === 'gameover' || gameState === 'victory') startNewGame()
-            }}
-            selectLabel="SELECT"
-            onStartPause={() => {
-              setGameState(prev => (prev === 'playing' ? 'paused' : prev === 'paused' ? 'playing' : prev))
-            }}
-            startPauseLabel={gameState === 'paused' ? 'RESUME' : 'PAUSE'}
-            isPaused={gameState === 'paused'}
-            extraSlot={
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setLcdTheme(prev => (prev === 'green' ? 'color' : prev === 'color' ? 'mono' : 'green'))}
-                  className="px-2 py-0.5 rounded bg-slate-800 text-[10px] font-mono text-zinc-300 border border-slate-700 active:bg-slate-700"
-                  title="Switch LCD theme"
-                >
-                  🎨 {lcdTheme.toUpperCase()}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsGodMode(prev => !prev)}
-                  className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold border transition-colors ${
-                    isGodMode ? 'bg-amber-400/20 text-amber-300 border-amber-400/60' : 'bg-slate-800 text-slate-400 border-slate-700'
-                  }`}
-                  title="Toggle God Mode"
-                >
-                  ★ GOD
-                </button>
-              </div>
-            }
-          />
+        {/* Mobile-First Floating Joystick and Combat Controls */}
+        <div
+          style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
+          className="w-full max-w-md mt-2 px-3 flex items-end justify-between select-none touch-none"
+        >
+          <div
+            className={`flex items-end justify-between w-full select-none touch-none ${
+              touchPrefs.leftHanded ? 'flex-row-reverse' : 'flex-row'
+            }`}
+          >
+            {/* Joystick Zone */}
+            <FloatingJoystick
+              onDirectionChange={handleJoystickChange}
+              baseOpacity={getOpacityValue(touchPrefs.opacity)}
+              deadZone={touchPrefs.joystickDeadZone}
+              ariaLabel="Ship steering joystick"
+            />
+
+            {/* Combat Actions Deck: Special stacked cleanly above Fire */}
+            <div className="flex flex-col items-center gap-2.5 pb-1">
+              <TouchSecondaryActionButton
+                label="B"
+                sublabel="SPECIAL"
+                color="cyan"
+                onTrigger={handleSpecialTrigger}
+                baseOpacity={getOpacityValue(touchPrefs.opacity)}
+                ariaLabel="Special Weapon"
+              />
+
+              <TouchActionButton
+                label="A"
+                sublabel="FIRE"
+                color="red"
+                onPressStart={handleFireStart}
+                onPressEnd={handleFireEnd}
+                baseOpacity={getOpacityValue(touchPrefs.opacity)}
+                ariaLabel="Fire Blasters"
+              />
+            </div>
+          </div>
         </div>
 
         {/* Game Result Modal (on game over or victory) */}
@@ -1421,6 +1508,12 @@ export default function SpaceImpact() {
             />
           </div>
         )}
+
+        {/* Mobile Control Preferences Modal */}
+        <TouchPreferencesModal
+          isOpen={showPreferences}
+          onClose={() => setShowPreferences(false)}
+        />
       </div>
     </GameLayout>
   )

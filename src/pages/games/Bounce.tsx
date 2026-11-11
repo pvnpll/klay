@@ -11,8 +11,11 @@ import {
   RotateCcw,
   Info,
   X,
+  Sliders,
 } from 'lucide-react'
-import { BasicController } from '../../components/BasicController'
+import { HorizontalMovePad, TouchActionButton, TouchPreferencesModal } from '../../components/touch'
+import { useTouchPreferences } from '../../utils/useTouchPreferences'
+import { getOpacityValue } from '../../utils/touchPreferences'
 import { GameResult } from '../../components/GameResult'
 import { GAMES } from '../../data/games'
 import { saveScore, getStats } from '../../utils/storage'
@@ -63,17 +66,8 @@ export default function Bounce() {
   const [levelNumber, setLevelNumber] = useState(1)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [showRules, setShowRules] = useState(false)
-
-  // Universal text selection suppression for mobile & touch browsers
-  useEffect(() => {
-    const preventSelection = (e: Event) => {
-      e.preventDefault()
-    }
-    document.addEventListener('selectstart', preventSelection)
-    return () => {
-      document.removeEventListener('selectstart', preventSelection)
-    }
-  }, [])
+  const [showPreferences, setShowPreferences] = useState(false)
+  const { preferences: touchPrefs } = useTouchPreferences()
 
   // Mutable Game Loop State in Refs (avoid re-render lag)
   const gameModeRef = useRef<GameMode>('title')
@@ -488,83 +482,54 @@ export default function Bounce() {
   }, [handleKeyCheat, startNewGame, advanceToNextLevel])
 
   // -------------------------------------------------------------
-  // Controller Callbacks (D-Pad, Action, Navi)
+  // Mobile-First Touch Controls (Horizontal Movement Pad & Jump)
   // -------------------------------------------------------------
-  const handleDirectionPress = (dir: 'left' | 'right' | 'up' | 'down', pressed: boolean) => {
+  const handleHorizontalPadChange = useCallback((dir: 'left' | 'right' | null) => {
     if (dir === 'left') {
-      inputRef.current.left = pressed
-      if (pressed && ballRef.current.vx > -90) {
+      inputRef.current.left = true
+      inputRef.current.right = false
+      playClick()
+      if (ballRef.current.vx > -90) {
         ballRef.current.vx = -90
       }
-    }
-    if (dir === 'right') {
-      inputRef.current.right = pressed
-      if (pressed && ballRef.current.vx < 90) {
+    } else if (dir === 'right') {
+      inputRef.current.right = true
+      inputRef.current.left = false
+      playClick()
+      if (ballRef.current.vx < 90) {
         ballRef.current.vx = 90
       }
-    }
-    if (dir === 'up') {
-      if (pressed) {
-        if (gameModeRef.current === 'title') {
-          startNewGame()
-          return
-        }
-        if (gameModeRef.current === 'level_clear') {
-          advanceToNextLevel()
-          return
-        }
-        if (gameModeRef.current === 'gameover') {
-          startNewGame()
-          return
-        }
-        inputRef.current.jump = true
-        jumpBufferRef.current = 0.16
-      } else {
-        inputRef.current.jump = false
-      }
-    }
-    if (dir === 'down') inputRef.current.down = pressed
-  }
-
-  const handleActionPress = (pressed: boolean) => {
-    if (pressed) {
-      if (gameModeRef.current === 'title') {
-        startNewGame()
-        return
-      }
-      if (gameModeRef.current === 'level_clear') {
-        advanceToNextLevel()
-        return
-      }
-      if (gameModeRef.current === 'gameover') {
-        startNewGame()
-        return
-      }
-      if (gameModeRef.current === 'paused') {
-        setGameMode('playing')
-        return
-      }
-      inputRef.current.jump = true
-      jumpBufferRef.current = 0.16
     } else {
-      inputRef.current.jump = false
+      inputRef.current.left = false
+      inputRef.current.right = false
     }
-  }
+  }, [])
 
-  const handleNaviPress = () => {
+  const handleJumpStart = useCallback(() => {
+    playClick()
     if (gameModeRef.current === 'title') {
       startNewGame()
-    } else if (gameModeRef.current === 'level_clear') {
-      advanceToNextLevel()
-    } else if (gameModeRef.current === 'gameover' || gameModeRef.current === 'won') {
-      startNewGame()
-    } else if (gameModeRef.current === 'paused') {
-      setGameMode('playing')
-    } else {
-      handleActionPress(true)
-      setTimeout(() => handleActionPress(false), 120)
+      return
     }
-  }
+    if (gameModeRef.current === 'level_clear') {
+      advanceToNextLevel()
+      return
+    }
+    if (gameModeRef.current === 'gameover' || gameModeRef.current === 'won') {
+      startNewGame()
+      return
+    }
+    if (gameModeRef.current === 'paused') {
+      setGameMode('playing')
+      return
+    }
+    inputRef.current.jump = true
+    jumpBufferRef.current = 0.16
+  }, [startNewGame, advanceToNextLevel])
+
+  const handleJumpEnd = useCallback(() => {
+    inputRef.current.jump = false
+  }, [])
 
   // -------------------------------------------------------------
   // Canvas Rendering (EXACTLY MATCHING THE NOKIA 3510i PHOTO)
@@ -1520,6 +1485,16 @@ export default function Bounce() {
 
           <button
             type="button"
+            onClick={() => setShowPreferences(true)}
+            className="w-8 h-8 rounded-lg border border-white/10 bg-white/5 flex items-center justify-center text-slate-300 active:bg-white/15 select-none touch-none"
+            aria-label="Touch controls settings"
+            title="Touch controls settings"
+          >
+            <Sliders size={16} />
+          </button>
+
+          <button
+            type="button"
             onClick={() => void toggleFullscreen()}
             className="w-8 h-8 rounded-lg border border-white/10 bg-white/5 flex items-center justify-center text-slate-300 active:bg-white/15 select-none touch-none"
             aria-label={isFullscreen ? 'Exit browser fullscreen' : 'Enter browser fullscreen'}
@@ -1601,35 +1576,34 @@ export default function Bounce() {
         </div>
       </main>
 
-      {/* 3. BASIC CONTROLLER (Unified Arcade Controller) */}
-      <footer className="w-full max-w-md mx-auto px-3 pb-2 sm:pb-3 shrink-0 z-30 select-none">
-        <BasicController
-          onDirectionPress={handleDirectionPress}
-          onActionPress={handleActionPress}
-          actionLabel="A"
-          actionSublabel="JUMP"
-          actionColor="amber"
-          onSelect={handleNaviPress}
-          selectLabel="SELECT"
-          onStartPause={togglePause}
-          startPauseLabel={gameMode === 'paused' ? 'RESUME' : 'PAUSE'}
-          isPaused={gameMode === 'paused'}
-          onKeyClickSound={playClick}
-          extraSlot={
-            <button
-              type="button"
-              onClick={toggleGodMode}
-              className={`px-2.5 py-1 rounded-full text-[10px] font-mono font-bold border transition-colors ${
-                isGodMode
-                  ? 'bg-amber-400/25 text-amber-300 border-amber-400/70 shadow-[0_0_8px_rgba(251,191,36,0.5)]'
-                  : 'bg-slate-800 text-slate-400 border-slate-700 active:bg-amber-400 active:text-black'
-              }`}
-              title="Toggle God Mode (Nokia Cheat 787898)"
-            >
-              ★ 787898
-            </button>
-          }
-        />
+      {/* 3. MOBILE-FIRST MINIMAL TOUCH CONTROLS */}
+      <footer
+        style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
+        className="w-full max-w-md mx-auto px-4 pb-3 shrink-0 z-30 select-none touch-none"
+      >
+        <div
+          className={`flex items-end justify-between w-full select-none touch-none ${
+            touchPrefs.leftHanded ? 'flex-row-reverse' : 'flex-row'
+          }`}
+        >
+          {/* Movement: Wide Horizontal Move Pad */}
+          <HorizontalMovePad
+            onChangeDirection={handleHorizontalPadChange}
+            baseOpacity={getOpacityValue(touchPrefs.opacity)}
+            idleFade={true}
+          />
+
+          {/* Action: Large Jump Button */}
+          <TouchActionButton
+            label="JUMP"
+            color="amber"
+            onPressStart={handleJumpStart}
+            onPressEnd={handleJumpEnd}
+            baseOpacity={getOpacityValue(touchPrefs.opacity)}
+            idleFade={true}
+            ariaLabel="Jump"
+          />
+        </div>
       </footer>
 
       {/* 4. HOW TO PLAY RULES MODAL */}
@@ -1700,6 +1674,12 @@ export default function Bounce() {
           </div>
         </div>
       )}
+
+      {/* 6. MOBILE TOUCH PREFERENCES MODAL */}
+      <TouchPreferencesModal
+        isOpen={showPreferences}
+        onClose={() => setShowPreferences(false)}
+      />
     </div>
   )
 }
