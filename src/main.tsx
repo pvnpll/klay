@@ -32,6 +32,14 @@ const RapidRoll = lazy(() => import('./pages/games/RapidRoll.tsx'))
 const Asphalt = lazy(() => import('./pages/games/Asphalt.tsx'))
 const Hanuman = lazy(() => import('./pages/games/Hanuman.tsx'))
 const DiamondRush = lazy(() => import('./pages/games/DiamondRush.tsx'))
+const KnifeSpin = lazy(() => import('./pages/games/KnifeSpin.tsx'))
+const NinjaFruitSlice = lazy(() => import('./pages/games/NinjaFruitSlice.tsx'))
+const WatermelonFruit = lazy(() => import('./pages/games/WatermelonFruit.tsx'))
+const BallBlast = lazy(() => import('./pages/games/BallBlast.tsx'))
+const BlockSnap = lazy(() => import('./pages/games/BlockSnap.tsx'))
+const ColorSort = lazy(() => import('./pages/games/ColorSort.tsx'))
+const GlazeGlide = lazy(() => import('./pages/games/GlazeGlide.tsx'))
+const LilyPadFrenzy = lazy(() => import('./pages/games/LilyPadFrenzy.tsx'))
 import './index.css'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
@@ -74,6 +82,14 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           <Route path="asphalt" element={<Asphalt />} />
           <Route path="hanuman" element={<Hanuman />} />
           <Route path="diamond-rush" element={<DiamondRush />} />
+          <Route path="knife-spin" element={<KnifeSpin />} />
+          <Route path="ninja-fruit-slice" element={<NinjaFruitSlice />} />
+          <Route path="watermelon-fruit" element={<WatermelonFruit />} />
+          <Route path="ball-blast" element={<BallBlast />} />
+          <Route path="block-snap" element={<BlockSnap />} />
+          <Route path="color-sort" element={<ColorSort />} />
+          <Route path="glaze-glide" element={<GlazeGlide />} />
+          <Route path="lilypad-frenzy" element={<LilyPadFrenzy />} />
         </Route>
       </Routes>
       </Suspense>

@@ -1,4 +1,4 @@
-import { Zap, Hash, Brain, Grid3X3, Keyboard, PlaySquare, Type, CircleDot, Rocket, Swords, Disc, Car, Gem } from 'lucide-react'
+import { Zap, Hash, Brain, Grid3X3, Keyboard, PlaySquare, Type, CircleDot, Rocket, Swords, Disc, Car, Gem, Flame, Droplets, Paintbrush } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
 export type ScoreType = 'time' | 'score' | 'accuracy' | 'lower-is-better' | 'win-loss'
@@ -551,5 +551,149 @@ export const GAMES: GameMetadata[] = [
     Icon: Grid3X3,
     colorClass: "text-yellow-400 bg-yellow-400/10",
     gradientClass: "from-yellow-300/20 to-orange-500/20"
+  },
+  {
+    id: "knife-spin",
+    name: "Knife Spin",
+    description: "Stick every blade into the spinning log without hitting another knife.",
+    rules: [
+      "Tap, click, or press Space to throw a knife upward into the spinning wheel.",
+      "Avoid colliding with pre-stuck obstacles or your own embedded blades.",
+      "Slice rim fruit for bonus points and defeat Boss rotors every 5 stages."
+    ],
+    category: "Arcade",
+    difficulty: "Medium",
+    estimatedDuration: "2 minutes",
+    scoreType: "score",
+    path: "/knife-spin",
+    Icon: Swords,
+    colorClass: "text-amber-400 bg-amber-400/10",
+    gradientClass: "from-amber-400/20 to-red-500/20"
+  },
+  {
+    id: "ninja-fruit-slice",
+    name: "Ninja Fruit Slice",
+    description: "Swipe fast across airborne fruit to rack up multi-slice combos.",
+    rules: [
+      "Drag or swipe across fruits to slice them mid-air before they fall.",
+      "Chain 3 or more fruits in a single swipe for combo bonus points.",
+      "Never slice a black bomb — 3 missed fruits or 1 bomb ends the run."
+    ],
+    category: "Arcade",
+    difficulty: "Medium",
+    estimatedDuration: "2 minutes",
+    scoreType: "score",
+    path: "/ninja-fruit-slice",
+    Icon: Flame,
+    colorClass: "text-rose-400 bg-rose-400/10",
+    gradientClass: "from-rose-400/20 to-orange-500/20"
+  },
+  {
+    id: "watermelon-fruit",
+    name: "Watermelon Merge",
+    description: "Drop matching fruit and merge chains all the way to a giant Watermelon.",
+    rules: [
+      "Move horizontally to aim, then tap or click to drop the fruit into the crate.",
+      "Identical fruits collide and fuse into the next larger tier.",
+      "Keep the stack below the dashed danger line as long as possible."
+    ],
+    category: "Puzzle",
+    difficulty: "Medium",
+    estimatedDuration: "5 minutes",
+    scoreType: "score",
+    path: "/watermelon-fruit",
+    Icon: CircleDot,
+    colorClass: "text-emerald-400 bg-emerald-400/10",
+    gradientClass: "from-emerald-400/20 to-lime-500/20"
+  },
+  {
+    id: "ball-blast",
+    name: "Ball Blast",
+    description: "Aim your cannon to shatter descending numbered brick waves.",
+    rules: [
+      "Drag on the field or use Left/Right (A/D) keys to aim your cannon volley.",
+      "Release or press Space to fire — each hit reduces a block's HP counter.",
+      "Collect glowing (+) rings to add extra balls to your volley."
+    ],
+    category: "Arcade",
+    difficulty: "Medium",
+    estimatedDuration: "3 minutes",
+    scoreType: "score",
+    path: "/ball-blast",
+    Icon: Rocket,
+    colorClass: "text-sky-400 bg-sky-400/10",
+    gradientClass: "from-sky-400/20 to-indigo-500/20"
+  },
+  {
+    id: "block-snap",
+    name: "Block Snap",
+    description: "Fit polyomino pieces onto the 10x10 board and clear full rows or columns.",
+    rules: [
+      "Pick one of the three pieces in your tray, then tap any valid board cell.",
+      "Complete horizontal rows or vertical columns to clear lines for points.",
+      "Game ends when none of the remaining tray pieces fit anywhere on the board."
+    ],
+    category: "Puzzle",
+    difficulty: "Medium",
+    estimatedDuration: "5 minutes",
+    scoreType: "score",
+    path: "/block-snap",
+    Icon: Grid3X3,
+    colorClass: "text-indigo-400 bg-indigo-400/10",
+    gradientClass: "from-indigo-400/20 to-cyan-500/20"
+  },
+  {
+    id: "color-sort",
+    name: "Color Cascade Sort",
+    description: "Pour matching liquid layers between glass tubes until every color is pure.",
+    rules: [
+      "Tap a tube to pick up its top color layer, then tap a destination tube.",
+      "You can only pour onto an empty tube or a matching top color with room.",
+      "Use Undo, Restart, or +1 Extra Tube whenever a tricky level jams."
+    ],
+    category: "Puzzle",
+    difficulty: "Medium",
+    estimatedDuration: "4 minutes",
+    scoreType: "score",
+    path: "/color-sort",
+    Icon: Droplets,
+    colorClass: "text-cyan-400 bg-cyan-400/10",
+    gradientClass: "from-cyan-400/20 to-violet-500/20"
+  },
+  {
+    id: "glaze-glide",
+    name: "Glaze Glide",
+    description: "Swipe to slide the paint roller across walls and glaze every floor tile.",
+    rules: [
+      "Swipe or press Arrow/WASD keys to glide straight until hitting a wall.",
+      "Every tile you cross lights up in bright neon glaze.",
+      "Coat 100% of the open maze tiles to unlock the next board."
+    ],
+    category: "Puzzle",
+    difficulty: "Easy",
+    estimatedDuration: "3 minutes",
+    scoreType: "score",
+    path: "/glaze-glide",
+    Icon: Paintbrush,
+    colorClass: "text-pink-400 bg-pink-400/10",
+    gradientClass: "from-pink-400/20 to-purple-500/20"
+  },
+  {
+    id: "lilypad-frenzy",
+    name: "Lily Pad Frenzy",
+    description: "Aim the center frog shooter and pop marble chains before they reach the pit.",
+    rules: [
+      "Aim and click or tap to launch the loaded colored marble into the spiral chain.",
+      "Matching 3 or more adjacent marbles of the same color pops the cluster.",
+      "Right-click, press Space, or tap Swap to switch between active and queued colors."
+    ],
+    category: "Arcade",
+    difficulty: "Hard",
+    estimatedDuration: "4 minutes",
+    scoreType: "score",
+    path: "/lilypad-frenzy",
+    Icon: Disc,
+    colorClass: "text-lime-400 bg-lime-400/10",
+    gradientClass: "from-lime-400/20 to-teal-500/20"
   },
 ]

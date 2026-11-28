@@ -324,6 +324,7 @@ async function main() {
       { id: 'classics', name: 'Classic Nokia Games Pack (Rapid Roll, Asphalt, Diamond Rush)', file: 'tests/classics-pack-test.py', type: 'python', suite: 'classics' },
       { id: 'prince', name: 'Prince of Persia Combat & Rewind', file: 'tests/prince-of-persia-test.py', type: 'python', suite: 'prince' },
       { id: 'space', name: 'Space Impact Combat & LCD Themes', file: 'tests/space-impact-test.py', type: 'python', suite: 'space' },
+      { id: 'pokky', name: 'Pokky Arcade & Puzzle Pack (8 Games)', file: 'tests/pokky-browser-test.py', type: 'python', suite: 'pokky' },
     ];
 
     if (hasNodePlaywright) {
