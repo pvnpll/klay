@@ -22,80 +22,62 @@ try:
 
         assert len(errors) == 0, f"Page errors found: {errors}"
 
-        # Check Nokia handset image exists
-        handset = page.locator("img[alt='Nokia 3510i Handset']")
-        assert handset.count() > 0, "Nokia 3510i handset image not found"
-        print("Nokia 3510i Handset verified.")
+        # Check Nokia 3510i screen canvas and touch combat controls exist
+        canvas = page.locator("canvas[title='Nokia 3510i Screen']")
+        assert canvas.count() > 0, "Nokia 3510i screen canvas not found"
+        fire_btn = page.locator("button[aria-label='Fire Blasters']").first
+        special_btn = page.locator("button[aria-label='Special Weapon']").first
+        assert fire_btn.count() > 0, "Fire Blasters button not found"
+        assert special_btn.count() > 0, "Special Weapon button not found"
+        print("Nokia 3510i bezel canvas and touch combat controls verified.")
 
-        # Check canvas exists
-        canvas = page.locator("canvas")
-        assert canvas.count() > 0, "Canvas not found"
-        print("LCD Canvas verified.")
-
-        # Take initial screenshot of title screen inside Nokia phone
+        # Take initial screenshot of title screen inside Nokia bezel
         page.screenshot(path=os.path.join(output_dir, "space-impact-title.png"))
         print("Captured space-impact-title.png")
 
-        # Test touch screen interaction: tap canvas to start game
-        print("Tapping touch screen canvas to launch mission...")
-        canvas.tap()
+        # Launch mission via Fire button
+        print("Tapping Fire Blasters to launch mission...")
+        fire_btn.tap()
         page.wait_for_timeout(400)
 
         # Capture in-game playing screenshot
         page.screenshot(path=os.path.join(output_dir, "space-impact-playing.png"))
         print("Captured space-impact-playing.png")
 
-        # Test keypad interaction:
-        # Fire Blaster: key 5
-        print("Testing Nokia keypad: pressing '5' (Fire Blaster)...")
-        key_5 = page.locator("button[aria-label*='Key 5']").first
-        key_5.click()
+        # Test combat & movement controls
+        print("Testing Fire & Special touch buttons and keyboard steering...")
+        fire_btn.tap()
         page.wait_for_timeout(100)
-        key_5.click()
-        page.wait_for_timeout(100)
-
-        # Move Up: key 2
-        print("Testing Nokia keypad: pressing '2' (Up)...")
-        key_2 = page.locator("button[aria-label*='Key 2']").first
-        key_2.click()
+        page.keyboard.press("2")
+        page.wait_for_timeout(150)
+        page.keyboard.press("6")
+        page.wait_for_timeout(150)
+        page.keyboard.press("8")
+        page.wait_for_timeout(150)
+        special_btn.tap()
         page.wait_for_timeout(200)
-
-        # Move Right: key 6
-        print("Testing Nokia keypad: pressing '6' (Right)...")
-        key_6 = page.locator("button[aria-label*='Key 6']").first
-        key_6.click()
-        page.wait_for_timeout(200)
-
-        # Move Down: key 8
-        print("Testing Nokia keypad: pressing '8' (Down)...")
-        key_8 = page.locator("button[aria-label*='Key 8']").first
-        key_8.click()
-        page.wait_for_timeout(200)
-
-        # Test Special Weapon: key 0 (Fire Missile)
-        print("Testing Special Weapon: pressing '0' (Launch Rocket)...")
         page.keyboard.press("0")
-        page.wait_for_timeout(250)
+        page.wait_for_timeout(200)
 
-        # Test touch screen steering on canvas: drag finger to steer
-        print("Testing touchscreen steering on LCD...")
-        box = canvas.bounding_box()
+        # Test floating joystick steering
+        print("Testing floating joystick steering...")
+        joystick = page.locator("[aria-label='Ship steering joystick']").first
+        box = joystick.bounding_box()
         assert box is not None
-        page.mouse.move(box["x"] + box["width"] * 0.3, box["y"] + box["height"] * 0.5)
+        page.mouse.move(box["x"] + box["width"] * 0.5, box["y"] + box["height"] * 0.5)
         page.mouse.down()
-        page.mouse.move(box["x"] + box["width"] * 0.5, box["y"] + box["height"] * 0.7)
-        page.wait_for_timeout(300)
+        page.mouse.move(box["x"] + box["width"] * 0.8, box["y"] + box["height"] * 0.3)
+        page.wait_for_timeout(250)
         page.mouse.up()
 
         # Capture screenshot while in combat
         page.screenshot(path=os.path.join(output_dir, "space-impact-combat.png"))
         print("Captured space-impact-combat.png")
 
-        # Test cheat code 787898 on keypad
+        # Test cheat code 787898 via keyboard
         print("Testing Nokia cheat code 787898...")
         for key in ["7", "8", "7", "8", "9", "8"]:
-            btn = page.locator(f"button[aria-label*='Key {key}']").first
-            btn.click()
+            page.keyboard.press(key)
             page.wait_for_timeout(60)
 
         page.wait_for_timeout(400)

@@ -221,6 +221,7 @@ export default function Bounce() {
     jumpBufferRef.current = 0
     coyoteTimerRef.current = 0
     loadLevel(0, false)
+    gameModeRef.current = 'playing'
     setGameMode('playing')
     nokiaSound.playKeyClick()
   }, [loadLevel])
@@ -282,6 +283,7 @@ export default function Bounce() {
     if (livesRef.current <= 0) {
       setTimeout(() => {
         nokiaSound.playGameOver()
+        gameModeRef.current = 'gameover'
         setGameMode('gameover')
         const { isNewBest, bestScore: newBest } = saveScore(gameMeta, scoreRef.current)
         setIsNewBest(isNewBest)
@@ -324,6 +326,7 @@ export default function Bounce() {
     const nextIdx = levelIdxRef.current + 1
     if (nextIdx >= LEVELS.length) {
       // Won the game!
+      gameModeRef.current = 'won'
       setGameMode('won')
       nokiaSound.playLevelWin()
       const { isNewBest, bestScore: newBest } = saveScore(gameMeta, scoreRef.current)
@@ -331,6 +334,7 @@ export default function Bounce() {
       setBestScore(newBest)
     } else {
       loadLevel(nextIdx, true)
+      gameModeRef.current = 'playing'
       setGameMode('playing')
       nokiaSound.playKeyClick()
     }
@@ -1430,9 +1434,9 @@ export default function Bounce() {
         </Link>
 
         <div className="flex items-center gap-2 select-none">
-          <span className="text-red-400 font-bold font-mono text-xs sm:text-sm tracking-wide flex items-center gap-1">
+          <h1 className="text-red-400 font-bold font-mono text-xs sm:text-sm tracking-wide flex items-center gap-1">
             🔴 BOUNCE
-          </span>
+          </h1>
           <span className="text-[10px] text-amber-300 font-mono font-bold px-1.5 py-0.5 rounded bg-amber-950/60 border border-amber-800/80">
             LVL {levelNumber}
           </span>

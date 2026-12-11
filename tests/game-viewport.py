@@ -11,8 +11,13 @@ with sync_playwright() as p:
   page.set_viewport_size({'width':width,'height':height})
   for path in paths:
    if path == '/hanuman': continue
-   page.goto(BASE+path,wait_until='domcontentloaded');page.locator('.game-fit-content').wait_for();page.wait_for_timeout(100)
-   assert page.evaluate("""()=>{const r=document.querySelector('.game-fit-content').getBoundingClientRect(),a=document.querySelector('.game-fit-area').getBoundingClientRect();return r.top>=a.top-2&&r.bottom<=a.bottom+2&&r.left>=a.left-2&&r.right<=a.right+2}"""),(path,width,height)
+   page.goto(BASE+path,wait_until='domcontentloaded')
+   if path == '/bounce':
+    page.locator('.bounce-root').wait_for();page.wait_for_timeout(100)
+    assert page.evaluate("()=>document.documentElement.scrollWidth<=innerWidth&&document.documentElement.scrollHeight<=innerHeight"),(path,width,height)
+   else:
+    page.locator('.game-fit-content').wait_for();page.wait_for_timeout(100)
+    assert page.evaluate("""()=>{const r=document.querySelector('.game-fit-content').getBoundingClientRect(),a=document.querySelector('.game-fit-area').getBoundingClientRect();return r.top>=a.top-2&&r.bottom<=a.bottom+2&&r.left>=a.left-2&&r.right<=a.right+2}"""),(path,width,height)
    assert page.get_by_role('button',name='How to play',exact=True).is_visible()
   print('PASS',len(paths),'games fit',width,height,flush=True)
  assert not errors,errors

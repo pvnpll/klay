@@ -26,15 +26,12 @@ try:
 
         assert len(errors) == 0, f"Page errors found: {errors}"
 
-        # Check Nokia handset image exists
-        handset = page.locator("img[alt='Nokia 3510i Handset']")
-        assert handset.count() > 0, "Nokia 3510i handset image not found"
-        print("PASS Nokia 3510i Handset image verified.")
-
-        # Check LCD canvas exists
-        canvas = page.locator("canvas")
-        assert canvas.count() > 0, "Canvas not found"
-        print("PASS LCD Canvas verified.")
+        # Check Nokia 3510i screen canvas and mobile touch controls exist
+        canvas = page.locator("canvas[title='Nokia 3510i Screen']")
+        assert canvas.count() > 0, "Nokia 3510i screen canvas not found"
+        jump_btn = page.locator("button[aria-label='Jump']").first
+        assert jump_btn.count() > 0, "Jump touch button not found"
+        print("PASS Nokia 3510i bezel canvas and touch controls verified.")
 
         # Verify initial state hook
         initial_state = page.evaluate("() => window.__BOUNCE_TEST__?.getState()")
@@ -42,25 +39,25 @@ try:
         assert initial_state["gameMode"] == "title", f"Expected title mode, got {initial_state['gameMode']}"
         assert initial_state["levelIdx"] == 0, "Expected Level 1 index 0"
 
-        # Start game via touch
-        canvas.tap()
+        # Start game via Jump touch button
+        jump_btn.tap()
         page.wait_for_timeout(300)
         state_playing = page.evaluate("() => window.__BOUNCE_TEST__?.getState()")
         assert state_playing["gameMode"] == "playing", f"Expected playing mode, got {state_playing['gameMode']}"
         print("PASS touch start game.")
 
-        # Test Keypad Key 6 (Move Right) and Key 2 (Jump)
-        key_6 = page.locator("button[aria-label*='Key 6']").first
-        key_6.click()
+        # Test steering via keyboard (Key 6 Move Right and Key 2 Jump) and Jump button
+        page.keyboard.press("6")
         page.wait_for_timeout(150)
-        key_2 = page.locator("button[aria-label*='Key 2']").first
-        key_2.click()
-        page.wait_for_timeout(200)
-        print("PASS Nokia keypad steering (keys 6 and 2).")
+        page.keyboard.press("2")
+        page.wait_for_timeout(150)
+        jump_btn.tap()
+        page.wait_for_timeout(150)
+        print("PASS Bounce steering (keys 6, 2 and Jump button).")
 
         # Test Cheat code 787898 and #
         for key in ["7", "8", "7", "8", "9", "8"]:
-            page.locator(f"button[aria-label*='Key {key}']").first.click()
+            page.keyboard.press(key)
             page.wait_for_timeout(40)
         page.wait_for_timeout(200)
         god_state = page.evaluate("() => window.__BOUNCE_TEST__?.getState()")
@@ -200,8 +197,8 @@ try:
         page_desktop = browser.new_page(viewport={"width": 1280, "height": 800})
         page_desktop.goto(f"{BASE_URL}/bounce", wait_until="domcontentloaded")
         page_desktop.wait_for_timeout(300)
-        assert page_desktop.locator("canvas").count() > 0
-        assert page_desktop.locator("img[alt='Nokia 3510i Handset']").count() > 0
+        assert page_desktop.locator("canvas[title='Nokia 3510i Screen']").count() > 0
+        assert page_desktop.locator("button[aria-label='Jump']").count() > 0
         print("PASS Desktop viewport renders cleanly.")
         page_desktop.close()
 
