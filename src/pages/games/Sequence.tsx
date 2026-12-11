@@ -1,5 +1,5 @@
 import { gameInterval as setInterval, clearGameTimer as clearInterval, gameTimeout as setTimeout } from '../../utils/gameClock'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { GameLayout } from '../../components/GameLayout'
 import { GameResult } from '../../components/GameResult'
 import { GAMES } from '../../data/games'
@@ -11,6 +11,69 @@ type Level = {
   sequence: number[]
   options: number[]
   answer: number
+}
+
+const generateSequence = (score: number): Level => {
+  // 0-4: simple addition
+  // 5-9: subtraction
+  // 10-14: multiplication
+  // 15+: mixed / complex
+  
+  let type = Math.floor(Math.random() * 4)
+  if (score < 5) type = 0
+  else if (score < 10) type = Math.random() > 0.5 ? 0 : 1
+  else if (score < 15) type = Math.random() > 0.3 ? 2 : Math.floor(Math.random() * 2)
+  
+  const seq = []
+  let next = 0
+  
+  if (type === 0) {
+    // Addition (e.g. 2, 4, 6, 8)
+    const start = Math.floor(Math.random() * 20) + 1
+    const step = Math.floor(Math.random() * (score + 2)) + 1
+    for (let i = 0; i < 4; i++) seq.push(start + i * step)
+    next = start + 4 * step
+  } else if (type === 1) {
+    // Subtraction (e.g. 20, 18, 16, 14)
+    const step = Math.floor(Math.random() * (score + 2)) + 1
+    const start = Math.floor(Math.random() * 50) + 20 + 4 * step
+    for (let i = 0; i < 4; i++) seq.push(start - i * step)
+    next = start - 4 * step
+  } else if (type === 2) {
+    // Multiplication (e.g. 2, 4, 8, 16)
+    const start = Math.floor(Math.random() * 5) + 1
+    const mult = Math.floor(Math.random() * 3) + 2 // 2, 3, or 4
+    for (let i = 0; i < 4; i++) seq.push(start * Math.pow(mult, i))
+    next = start * Math.pow(mult, 4)
+  } else {
+    // Alternate addition (e.g. +2, +3, +4...)
+    const start = Math.floor(Math.random() * 10) + 1
+    let current = start
+    seq.push(current)
+    const stepStart = Math.floor(Math.random() * 5) + 1
+    for (let i = 0; i < 3; i++) {
+      current += (stepStart + i)
+      seq.push(current)
+    }
+    next = current + (stepStart + 3)
+  }
+
+  // Generate options
+  const options = [next]
+  while (options.length < 4) {
+    // Fake options close to answer
+    const offset = (Math.floor(Math.random() * 5) + 1) * (Math.random() > 0.5 ? 1 : -1)
+    const fake = next + offset
+    if (!options.includes(fake) && fake >= 0) {
+      options.push(fake)
+    }
+  }
+  
+  return {
+    sequence: seq,
+    answer: next,
+    options: options.sort(() => Math.random() - 0.5)
+  }
 }
 
 export default function Sequence() {
@@ -26,73 +89,22 @@ export default function Sequence() {
   const [isNewBest, setIsNewBest] = useState(false)
 
   const timerRef = useRef<number | null>(null)
+  const scoreRef = useRef(0)
+  const timeLeftRef = useRef(60)
 
-  const generateSequence = (score: number): Level => {
-    // 0-4: simple addition
-    // 5-9: subtraction
-    // 10-14: multiplication
-    // 15+: mixed / complex
-    
-    let type = Math.floor(Math.random() * 4)
-    if (score < 5) type = 0
-    else if (score < 10) type = Math.random() > 0.5 ? 0 : 1
-    else if (score < 15) type = Math.random() > 0.3 ? 2 : Math.floor(Math.random() * 2)
-    
-    const seq = []
-    let next = 0
-    
-    if (type === 0) {
-      // Addition (e.g. 2, 4, 6, 8)
-      const start = Math.floor(Math.random() * 20) + 1
-      const step = Math.floor(Math.random() * (score + 2)) + 1
-      for (let i = 0; i < 4; i++) seq.push(start + i * step)
-      next = start + 4 * step
-    } else if (type === 1) {
-      // Subtraction (e.g. 20, 18, 16, 14)
-      const step = Math.floor(Math.random() * (score + 2)) + 1
-      const start = Math.floor(Math.random() * 50) + 20 + 4 * step
-      for (let i = 0; i < 4; i++) seq.push(start - i * step)
-      next = start - 4 * step
-    } else if (type === 2) {
-      // Multiplication (e.g. 2, 4, 8, 16)
-      const start = Math.floor(Math.random() * 5) + 1
-      const mult = Math.floor(Math.random() * 3) + 2 // 2, 3, or 4
-      for (let i = 0; i < 4; i++) seq.push(start * Math.pow(mult, i))
-      next = start * Math.pow(mult, 4)
-    } else {
-      // Alternate addition (e.g. +2, +3, +4...)
-      const start = Math.floor(Math.random() * 10) + 1
-      let current = start
-      seq.push(current)
-      let stepStart = Math.floor(Math.random() * 5) + 1
-      for (let i = 0; i < 3; i++) {
-        current += (stepStart + i)
-        seq.push(current)
-      }
-      next = current + (stepStart + 3)
-    }
-
-    // Generate options
-    const options = [next]
-    while (options.length < 4) {
-      // Fake options close to answer
-      const offset = (Math.floor(Math.random() * 5) + 1) * (Math.random() > 0.5 ? 1 : -1)
-      const fake = next + offset
-      if (!options.includes(fake) && fake >= 0) {
-        options.push(fake)
-      }
-    }
-    
-    return {
-      sequence: seq,
-      answer: next,
-      options: options.sort(() => Math.random() - 0.5)
-    }
-  }
+  const handleGameOver = useCallback((finalScore: number) => {
+    if (timerRef.current) clearInterval(timerRef.current)
+    setGameState('gameover')
+    const { isNewBest, bestScore: newBest } = saveScore(gameMeta, finalScore)
+    setIsNewBest(isNewBest)
+    setBestScore(newBest)
+  }, [])
 
   const startGame = () => {
     setGameState('playing')
+    scoreRef.current = 0
     setScore(0)
+    timeLeftRef.current = 60
     setTimeLeft(60)
     setIsNewBest(false)
     setCurrentLevel(generateSequence(0))
@@ -101,38 +113,38 @@ export default function Sequence() {
   useEffect(() => {
     if (gameState === 'playing') {
       timerRef.current = setInterval(() => {
-        setTimeLeft(t => Math.max(0, t - 1))
+        const nextTime = Math.max(0, timeLeftRef.current - 1)
+        timeLeftRef.current = nextTime
+        setTimeLeft(nextTime)
+        if (nextTime <= 0) {
+          handleGameOver(scoreRef.current)
+        }
       }, 1000)
     }
     return () => {
       if (timerRef.current) clearInterval(timerRef.current)
     }
-  }, [gameState])
-
-  useEffect(() => {
-    if (gameState === 'playing' && timeLeft <= 0) handleGameOver(score)
-  }, [gameState, timeLeft, score])
-
-  const handleGameOver = (finalScore: number) => {
-    setGameState('gameover')
-    const { isNewBest, bestScore: newBest } = saveScore(gameMeta, finalScore)
-    setIsNewBest(isNewBest)
-    setBestScore(newBest)
-  }
+  }, [gameState, handleGameOver])
 
   const handleOptionClick = (val: number) => {
     if (timeLeft <= 0 || gameState !== 'playing' || !currentLevel) return
     
     if (val === currentLevel.answer) {
-      const newScore = score + 1
+      const newScore = scoreRef.current + 1
+      scoreRef.current = newScore
       setScore(newScore)
       setCurrentLevel(generateSequence(newScore))
     } else {
-      setTimeLeft(t => Math.max(0, t - 5)) // -5s penalty
+      const nextTime = Math.max(0, timeLeftRef.current - 5)
+      timeLeftRef.current = nextTime
+      setTimeLeft(nextTime) // -5s penalty
       const el = document.getElementById('seq-container')
       if (el) {
         el.classList.add('bg-red-500/30')
         setTimeout(() => el.classList.remove('bg-red-500/30'), 200)
+      }
+      if (nextTime <= 0) {
+        handleGameOver(scoreRef.current)
       }
     }
   }

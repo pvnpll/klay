@@ -41,7 +41,9 @@ export default function Snake() {
 
   const scoreRef = useRef(0)
   const gameStateRef = useRef<GameState>('idle')
-  gameStateRef.current = gameState
+  useEffect(() => {
+    gameStateRef.current = gameState
+  }, [gameState])
 
   const generateFood = useCallback((currentSnake: Point[]) => {
     let newFood: Point
@@ -57,7 +59,7 @@ export default function Snake() {
     return newFood
   }, [])
 
-  const resetGame = () => {
+  const resetGame = useCallback(() => {
     const start = [{ x: 10, y: 10 }]
     snakeRef.current = start
     turnedRef.current = false
@@ -68,21 +70,22 @@ export default function Snake() {
     setScore(0)
     scoreRef.current = 0
     setFood(generateFood(start))
+    gameStateRef.current = 'playing'
     setGameState('playing')
     setIsNewBest(false)
     lastUpdateRef.current = gameNow()
-  }
+  }, [generateFood])
 
-  const gameOver = () => {
+  const gameOver = useCallback(() => {
     if (gameStateRef.current !== 'playing') return
     gameStateRef.current = 'gameover'
     setGameState('gameover')
     const { isNewBest, bestScore: newBest } = saveScore(gameMeta, scoreRef.current)
     setIsNewBest(isNewBest)
     setBestScore(newBest)
-  }
+  }, [])
 
-  const update = useCallback((time: number) => {
+  const update = useCallback(function tick(time: number) {
     if (gameStateRef.current !== 'playing') return
 
     if (time - lastUpdateRef.current > 120) {
@@ -142,9 +145,9 @@ export default function Snake() {
         lastUpdateRef.current = time
       }
 
-      requestRef.current = requestAnimationFrame(update)
+      requestRef.current = requestAnimationFrame(tick)
     },
-    [food, generateFood]
+    [food, generateFood, gameOver]
   )
 
   useEffect(() => {
@@ -206,7 +209,7 @@ export default function Snake() {
         triggerEdgeFlash(dir)
       }
     }
-  }, [triggerEdgeFlash])
+  }, [triggerEdgeFlash, resetGame])
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -249,7 +252,7 @@ export default function Snake() {
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [gameState, handleTurnRequest])
+  }, [gameState, handleTurnRequest, resetGame])
 
   return (
     <GameLayout title={gameMeta.name}>

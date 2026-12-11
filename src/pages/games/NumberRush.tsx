@@ -8,9 +8,18 @@ import { saveScore, getStats } from '../../utils/storage'
 const gameMeta = GAMES.find(g => g.id === 'number-rush')!
 type GameState = 'ready' | 'playing' | 'completed'
 
+const createShuffledNumbers = (): number[] => {
+  const nums = Array.from({ length: 20 }, (_, i) => i + 1)
+  for (let i = nums.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[nums[i], nums[j]] = [nums[j], nums[i]]
+  }
+  return nums
+}
+
 export default function NumberRush() {
   const [gameState, setGameState] = useState<GameState>('ready')
-  const [numbers, setNumbers] = useState<number[]>([])
+  const [numbers, setNumbers] = useState<number[]>(createShuffledNumbers)
   const [nextExpected, setNextExpected] = useState<number>(1)
   const [timeElapsed, setTimeElapsed] = useState<number>(0)
   const [wrongFeedback, setWrongFeedback] = useState<number | null>(null)
@@ -24,18 +33,14 @@ export default function NumberRush() {
   const startTimeRef = useRef<number>(0)
 
   useEffect(() => {
-    initGame()
-    return () => stopTimer()
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current)
+    }
   }, [])
 
   const initGame = () => {
     stopTimer()
-    const nums = Array.from({ length: 20 }, (_, i) => i + 1)
-    for (let i = nums.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1))
-      ;[nums[i], nums[j]] = [nums[j], nums[i]]
-    }
-    setNumbers(nums)
+    setNumbers(createShuffledNumbers())
     setNextExpected(1)
     setTimeElapsed(0)
     setGameState('ready')

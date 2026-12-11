@@ -1,4 +1,4 @@
-import { gameNow, gameInterval as setInterval, clearGameTimer as clearInterval, gameTimeout as setTimeout } from '../../utils/gameClock'
+import { gameNow, gameInterval as setInterval, clearGameTimer as clearInterval, gameTimeout as setTimeout, clearGameTimer as clearTimeout } from '../../utils/gameClock'
 import { useState, useEffect, useRef } from 'react'
 import { GameLayout } from '../../components/GameLayout'
 import { GameResult } from '../../components/GameResult'
@@ -9,9 +9,11 @@ import { SENTENCES } from '../../data/sentences'
 const gameMeta = GAMES.find(g => g.id === 'typing')!
 type GameState = 'ready' | 'playing' | 'completed'
 
+const pickRandomSentence = () => SENTENCES[Math.floor(Math.random() * SENTENCES.length)]
+
 export default function Typing() {
   const [gameState, setGameState] = useState<GameState>('ready')
-  const [targetSentence, setTargetSentence] = useState<string>('')
+  const [targetSentence, setTargetSentence] = useState<string>(pickRandomSentence)
   const [userInput, setUserInput] = useState<string>('')
   
   const [wpm, setWpm] = useState(0)
@@ -28,14 +30,18 @@ export default function Typing() {
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    initGame()
-    return () => stopTimer()
+    const focusTimer = setTimeout(() => {
+      if (inputRef.current) inputRef.current.focus()
+    }, 100)
+    return () => {
+      clearTimeout(focusTimer)
+      if (timerRef.current) clearInterval(timerRef.current)
+    }
   }, [])
 
   const initGame = () => {
     stopTimer()
-    const randomSentence = SENTENCES[Math.floor(Math.random() * SENTENCES.length)]
-    setTargetSentence(randomSentence)
+    setTargetSentence(pickRandomSentence())
     setUserInput('')
     setWpm(0)
     setAccuracy(100)

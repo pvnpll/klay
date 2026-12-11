@@ -93,7 +93,7 @@ const generateSudoku = () => {
 }
 
 export default function Sudoku() {
-  const [grid, setGrid] = useState<Cell[][]>([])
+  const [grid, setGrid] = useState<Cell[][]>(generateSudoku)
   const [selectedCell, setSelectedCell] = useState<[number, number] | null>(null)
   const [gameState, setGameState] = useState<'playing' | 'won'>('playing')
   const [timeElapsed, setTimeElapsed] = useState(0)
@@ -110,10 +110,6 @@ export default function Sudoku() {
     setTimeElapsed(0)
     setIsNewBest(false)
   }, [])
-
-  useEffect(() => {
-    initGame()
-  }, [initGame])
 
   useEffect(() => {
     if (gameState !== 'playing') return

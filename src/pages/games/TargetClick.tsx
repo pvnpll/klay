@@ -25,13 +25,15 @@ export default function TargetClick() {
   
   const containerRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    return () => stopTimer()
-  }, [])
-
   const stopTimer = () => {
     if (timerRef.current) clearInterval(timerRef.current)
   }
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current)
+    }
+  }, [])
 
   const generateTarget = () => {
     // Keep target away from edges, between 10% and 90%

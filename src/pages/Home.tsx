@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { GameCard } from '../components/GameCard'
 import { GAMES } from '../data/games'
@@ -21,11 +21,7 @@ const CATEGORY_EMOJI: Record<string, string> = {
 }
 
 export default function Home() {
-  const [stats, setStats] = useState<UserStats | null>(null)
-  
-  useEffect(() => {
-    setStats(getStats())
-  }, [])
+  const [stats] = useState<UserStats>(() => getStats())
 
   // Deterministic daily challenge based on date
   const getDailyChallenge = () => {

@@ -1,11 +1,39 @@
 import { gameInterval as setInterval, clearGameTimer as clearInterval, gameTimeout as setTimeout, isGamePaused } from '../../utils/gameClock'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { GameLayout } from '../../components/GameLayout'
 import { GameResult } from '../../components/GameResult'
 import { GAMES } from '../../data/games'
 import { saveScore, getStats } from '../../utils/storage'
 
 const gameMeta = GAMES.find(g => g.id === 'mental-math')!
+
+const createEquation = (currentScore: number) => {
+  // Difficulty scales slightly with score
+  const maxNum = Math.min(10 + Math.floor(currentScore / 5) * 5, 50)
+  
+  const ops = ['+', '-', '*']
+  const op = ops[Math.floor(Math.random() * ops.length)]
+  
+  let n1, n2, a
+  
+  if (op === '+') {
+    n1 = Math.floor(Math.random() * maxNum) + 1
+    n2 = Math.floor(Math.random() * maxNum) + 1
+    a = n1 + n2
+  } else if (op === '-') {
+    n1 = Math.floor(Math.random() * maxNum) + 10
+    n2 = Math.floor(Math.random() * n1)
+    a = n1 - n2
+  } else {
+    // Keep multiplication simpler
+    const multMax = Math.min(12, 5 + Math.floor(currentScore / 10))
+    n1 = Math.floor(Math.random() * multMax) + 2
+    n2 = Math.floor(Math.random() * multMax) + 2
+    a = n1 * n2
+  }
+  
+  return { q: `${n1} ${op} ${n2} = `, a }
+}
 
 export default function MentalMath() {
   const [gameState, setGameState] = useState<'idle' | 'playing' | 'gameover'>('idle')
@@ -22,66 +50,48 @@ export default function MentalMath() {
   const [isNewBest, setIsNewBest] = useState(false)
 
   const timerRef = useRef<number | null>(null)
+  const scoreRef = useRef(0)
+  const timeLeftRef = useRef(30)
 
-  const generateEquation = () => {
-    // Difficulty scales slightly with score
-    const maxNum = Math.min(10 + Math.floor(score / 5) * 5, 50)
-    
-    const ops = ['+', '-', '*']
-    const op = ops[Math.floor(Math.random() * ops.length)]
-    
-    let n1, n2, a
-    
-    if (op === '+') {
-      n1 = Math.floor(Math.random() * maxNum) + 1
-      n2 = Math.floor(Math.random() * maxNum) + 1
-      a = n1 + n2
-    } else if (op === '-') {
-      n1 = Math.floor(Math.random() * maxNum) + 10
-      n2 = Math.floor(Math.random() * n1)
-      a = n1 - n2
-    } else {
-      // Keep multiplication simpler
-      const multMax = Math.min(12, 5 + Math.floor(score / 10))
-      n1 = Math.floor(Math.random() * multMax) + 2
-      n2 = Math.floor(Math.random() * multMax) + 2
-      a = n1 * n2
-    }
-    
-    setEquation({ q: `${n1} ${op} ${n2} = `, a })
+  const handleGameOver = useCallback((finalScore: number) => {
+    if (timerRef.current) clearInterval(timerRef.current)
+    setGameState('gameover')
+    const { isNewBest, bestScore: newBest } = saveScore(gameMeta, finalScore)
+    setIsNewBest(isNewBest)
+    setBestScore(newBest)
+  }, [])
+
+  const generateEquation = (currentScore: number) => {
+    setEquation(createEquation(currentScore))
     setInput('')
   }
 
   const startGame = () => {
     setGameState('playing')
+    scoreRef.current = 0
     setScore(0)
+    timeLeftRef.current = 30
     setTimeLeft(30)
     setIsNewBest(false)
     setInput('')
-    generateEquation()
+    generateEquation(0)
   }
 
   useEffect(() => {
     if (gameState === 'playing') {
       timerRef.current = setInterval(() => {
-        setTimeLeft(t => Math.max(0, t - 1))
+        const nextTime = Math.max(0, timeLeftRef.current - 1)
+        timeLeftRef.current = nextTime
+        setTimeLeft(nextTime)
+        if (nextTime <= 0) {
+          handleGameOver(scoreRef.current)
+        }
       }, 1000)
     }
     return () => {
       if (timerRef.current) clearInterval(timerRef.current)
     }
-  }, [gameState])
-
-  useEffect(() => {
-    if (gameState === 'playing' && timeLeft <= 0) handleGameOver(score)
-  }, [gameState, timeLeft, score])
-
-  const handleGameOver = (finalScore: number) => {
-    setGameState('gameover')
-    const { isNewBest, bestScore: newBest } = saveScore(gameMeta, finalScore)
-    setIsNewBest(isNewBest)
-    setBestScore(newBest)
-  }
+  }, [gameState, handleGameOver])
 
   const triggerFlash = (type: 'correct' | 'wrong') => {
     setFlash(type)
@@ -93,14 +103,23 @@ export default function MentalMath() {
     
     const parsed = parseInt(input)
     if (parsed === equation.a) {
-      setScore(s => s + 1)
-      setTimeLeft(t => Math.min(60, t + 2)) // +2 seconds for correct
+      const nextScore = scoreRef.current + 1
+      scoreRef.current = nextScore
+      setScore(nextScore)
+      const nextTime = Math.min(60, timeLeftRef.current + 2)
+      timeLeftRef.current = nextTime
+      setTimeLeft(nextTime) // +2 seconds for correct
       triggerFlash('correct')
-      generateEquation()
+      generateEquation(nextScore)
     } else {
-      setTimeLeft(t => Math.max(0, t - 3)) // -3 seconds for wrong
+      const nextTime = Math.max(0, timeLeftRef.current - 3)
+      timeLeftRef.current = nextTime
+      setTimeLeft(nextTime) // -3 seconds for wrong
       triggerFlash('wrong')
       setInput('')
+      if (nextTime <= 0) {
+        handleGameOver(scoreRef.current)
+      }
     }
   }
 

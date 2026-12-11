@@ -10,7 +10,6 @@ export default function Hanuman() {
   const [state, setState] = useState(initial), [session, setSession] = useState(0), [error, setError] = useState(''), [loaded, setLoaded] = useState(false)
   useEffect(() => {
     let disposed = false
-    setLoaded(false)
     import('./hanuman/engine').then(({ createWorld }) => {
       if (disposed || !host.current) return
       try { controls.current = createWorld(host.current, setState); setLoaded(true) }
@@ -29,7 +28,7 @@ export default function Hanuman() {
     window.addEventListener('keydown', down); window.addEventListener('keyup', up)
     return () => { disposed = true; window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); controls.current?.dispose(); controls.current = null }
   }, [session])
-  const restart = () => { setState(initial); setError(''); setSession(v => v + 1) }
+  const restart = () => { setLoaded(false); setState(initial); setError(''); setSession(v => v + 1) }
   const act = (name: string) => { controls.current?.action(name); if (document.activeElement instanceof HTMLElement) document.activeElement.blur() }
   const hold = (key: string) => ({
     onPointerDown: (event: React.PointerEvent<HTMLButtonElement>) => { event.currentTarget.setPointerCapture(event.pointerId); controls.current?.keys.add(key); event.currentTarget.blur() },

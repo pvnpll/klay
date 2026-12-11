@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useCallback } from 'react'
 import { GameLayout } from '../../components/GameLayout'
 import { GameResult } from '../../components/GameResult'
 import { GAMES } from '../../data/games'
@@ -16,38 +16,43 @@ const WORD_LIST = [
 
 type LetterObj = { id: number, letter: string, used: boolean }
 
+const shuffleWord = (word: string): LetterObj[] => {
+  const arr = word.split('').map((l, i) => ({ id: i, letter: l, used: false }))
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]]
+  }
+  // Prevent it from accidentally matching the word
+  if (arr.map(a => a.letter).join('') === word && word.length > 1) {
+    return shuffleWord(word)
+  }
+  return arr
+}
+
+const createWordRound = () => {
+  const randomWord = WORD_LIST[Math.floor(Math.random() * WORD_LIST.length)]
+  return {
+    targetWord: randomWord,
+    scrambled: shuffleWord(randomWord)
+  }
+}
+
 export default function WordGuess() {
+  const [initialRound] = useState(createWordRound)
   const [feedback, setFeedback] = useState('')
-  const [targetWord, setTargetWord] = useState('')
-  const [scrambled, setScrambled] = useState<LetterObj[]>([])
+  const [targetWord, setTargetWord] = useState(initialRound.targetWord)
+  const [scrambled, setScrambled] = useState<LetterObj[]>(initialRound.scrambled)
   const [currentGuess, setCurrentGuess] = useState<number[]>([]) // stores ids
   const [gameState, setGameState] = useState<'playing' | 'won' | 'lost'>('playing')
 
-  const shuffleWord = (word: string) => {
-    let arr = word.split('').map((l, i) => ({ id: i, letter: l, used: false }))
-    for (let i = arr.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [arr[i], arr[j]] = [arr[j], arr[i]];
-    }
-    // Prevent it from accidentally matching the word
-    if (arr.map(a => a.letter).join('') === word && word.length > 1) {
-      return shuffleWord(word)
-    }
-    return arr
-  }
-
   const initGame = useCallback(() => {
-    const randomWord = WORD_LIST[Math.floor(Math.random() * WORD_LIST.length)]
-    setTargetWord(randomWord)
-    setScrambled(shuffleWord(randomWord))
+    const next = createWordRound()
+    setTargetWord(next.targetWord)
+    setScrambled(next.scrambled)
     setCurrentGuess([])
     setFeedback('')
     setGameState('playing')
   }, [])
-
-  useEffect(() => {
-    initGame()
-  }, [initGame])
 
   const handleLetterClick = (id: number) => {
     if (gameState !== 'playing') return

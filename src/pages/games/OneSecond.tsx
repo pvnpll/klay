@@ -1,5 +1,5 @@
 import { gameNow, gameRaf as requestAnimationFrame, cancelGameRaf as cancelAnimationFrame } from '../../utils/gameClock'
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import { GameLayout } from '../../components/GameLayout'
 import { GameResult } from '../../components/GameResult'
 import { GAMES } from '../../data/games'
@@ -19,10 +19,10 @@ export default function OneSecond() {
   const startTimeRef = useRef<number>(0)
   const animationRef = useRef<number | null>(null)
 
-  const updateTime = () => {
+  const updateTime = useCallback(function tick() {
     setTimeElapsed(gameNow() - startTimeRef.current)
-    animationRef.current = requestAnimationFrame(updateTime)
-  }
+    animationRef.current = requestAnimationFrame(tick)
+  }, [])
 
   const handleStart = (e: React.PointerEvent | React.KeyboardEvent) => {
     if (gameState !== 'idle') return
@@ -37,7 +37,7 @@ export default function OneSecond() {
     animationRef.current = requestAnimationFrame(updateTime)
   }
 
-  const handleStop = (e?: React.PointerEvent | React.KeyboardEvent) => {
+  const handleStop = useCallback((e?: React.PointerEvent | React.KeyboardEvent) => {
     if (gameState !== 'holding') return
     if (e && e.type === 'keyup' && (e as React.KeyboardEvent).key !== ' ') return
     if (e) e.preventDefault()
@@ -59,7 +59,7 @@ export default function OneSecond() {
     const { isNewBest, bestScore } = saveScore(gameMeta, accuracy)
     setIsNewBest(isNewBest)
     setBestAccuracy(bestScore)
-  }
+  }, [gameState])
 
   useEffect(() => {
     const handleMouseUp = () => handleStop()
@@ -72,7 +72,7 @@ export default function OneSecond() {
       window.removeEventListener('mouseup', handleMouseUp)
       window.removeEventListener('touchend', handleTouchEnd)
     }
-  }, [gameState])
+  }, [handleStop])
 
   useEffect(() => () => {
     if (animationRef.current) cancelAnimationFrame(animationRef.current)

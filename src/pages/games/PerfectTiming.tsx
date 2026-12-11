@@ -26,12 +26,14 @@ export default function PerfectTiming() {
   const requestRef = useRef<number | null>(null)
   const lastTimeRef = useRef<number | null>(null)
   const gameStateRef = useRef(gameState)
-  gameStateRef.current = gameState
+  useEffect(() => {
+    gameStateRef.current = gameState
+  }, [gameState])
 
   const [uiBarPos, setUiBarPos] = useState(0)
   const [uiTarget, setUiTarget] = useState({ start: 40, width: 20 })
 
-  const update = useCallback((time: number) => {
+  const update = useCallback(function tick(time: number) {
     if (gameStateRef.current !== 'playing') return
     
     if (lastTimeRef.current !== null) {
@@ -52,7 +54,7 @@ export default function PerfectTiming() {
     }
     
     lastTimeRef.current = time
-    requestRef.current = requestAnimationFrame(update)
+    requestRef.current = requestAnimationFrame(tick)
   }, [])
 
   useEffect(() => {
@@ -68,6 +70,7 @@ export default function PerfectTiming() {
   const scoreRef = useRef(0)
 
   const startGame = () => {
+    gameStateRef.current = 'playing'
     setGameState('playing')
     setScore(0)
     scoreRef.current = 0
@@ -107,6 +110,7 @@ export default function PerfectTiming() {
       setUiTarget({ start: targetStartRef.current, width: targetWidthRef.current })
     } else {
       // Miss
+      gameStateRef.current = 'gameover'
       setGameState('gameover')
       const { isNewBest, bestScore: newBest } = saveScore(gameMeta, scoreRef.current)
       setIsNewBest(isNewBest)

@@ -263,7 +263,6 @@ async function runE2ETests() {
   await page.waitForTimeout(100);
 
   // Test simultaneous Jump
-  const beforeJumpY = bounceState.ball.y;
   await page.click('[aria-label="Jump"]');
   await page.waitForTimeout(100);
   bounceState = await page.evaluate(() => window.__BOUNCE_TEST__.getState());

@@ -32,7 +32,9 @@ export default function FallingTiles() {
   const tileIdCounter = useRef(0)
   const scoreRef = useRef(0)
   const gameStateRef = useRef(gameState)
-  gameStateRef.current = gameState
+  useEffect(() => {
+    gameStateRef.current = gameState
+  }, [gameState])
   
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -48,6 +50,7 @@ export default function FallingTiles() {
   }, [])
 
   const startGame = () => {
+    gameStateRef.current = 'playing'
     setGameState('playing')
     setScore(0)
     scoreRef.current = 0
@@ -66,7 +69,7 @@ export default function FallingTiles() {
     lastTimeRef.current = gameNow()
   }
 
-  const update = useCallback((time: number) => {
+  const update = useCallback(function tick(time: number) {
     if (gameStateRef.current !== 'playing') return
     
     if (lastTimeRef.current !== null) {
@@ -83,6 +86,7 @@ export default function FallingTiles() {
       // Check for missed tiles
       const missed = newTiles.find(t => !t.clicked && t.y > 100)
       if (missed) {
+        gameStateRef.current = 'gameover'
         setGameState('gameover')
         const { isNewBest, bestScore: newBest } = saveScore(gameMeta, scoreRef.current)
         setIsNewBest(isNewBest)
@@ -110,7 +114,7 @@ export default function FallingTiles() {
     }
     
     lastTimeRef.current = time
-    requestRef.current = requestAnimationFrame(update)
+    requestRef.current = requestAnimationFrame(tick)
   }, [])
 
   useEffect(() => {
@@ -139,6 +143,7 @@ export default function FallingTiles() {
       
     if (lowestUnclicked && lowestUnclicked.id !== id) {
       // Clicked wrong tile (out of order)
+      gameStateRef.current = 'gameover'
       setGameState('gameover')
       const { isNewBest, bestScore: newBest } = saveScore(gameMeta, scoreRef.current)
       setIsNewBest(isNewBest)
@@ -155,6 +160,7 @@ export default function FallingTiles() {
   const handleMissClick = () => {
     if (gameStateRef.current !== 'playing') return
     // Clicking empty space = game over
+    gameStateRef.current = 'gameover'
     setGameState('gameover')
     const { isNewBest, bestScore: newBest } = saveScore(gameMeta, scoreRef.current)
     setIsNewBest(isNewBest)

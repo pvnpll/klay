@@ -27,14 +27,16 @@ export default function Pong() {
   const requestRef = useRef<number | null>(null)
   const lastTimeRef = useRef<number | null>(null)
   const gameStateRef = useRef(gameState)
-  gameStateRef.current = gameState
+  useEffect(() => {
+    gameStateRef.current = gameState
+  }, [gameState])
 
   const paddleW = 20
   const paddleH = 3
   const ballR = 2
   const WIN_SCORE = 5
 
-  const resetBall = (serveToPlayer: boolean) => {
+  const resetBall = useCallback((serveToPlayer: boolean) => {
     const speed = 40
     // Angle slightly off vertical
     const angle = serveToPlayer ? (Math.PI / 2 + (Math.random() - 0.5)) : (-Math.PI / 2 + (Math.random() - 0.5))
@@ -44,12 +46,13 @@ export default function Pong() {
       dx: speed * Math.cos(angle),
       dy: speed * Math.sin(angle)
     }
-  }
+  }, [])
 
   const startGame = () => {
     setScore({ p1: 0, ai: 0 })
     scoreRef.current = { p1: 0, ai: 0 }
     setWinner(null)
+    gameStateRef.current = 'playing'
     setGameState('playing')
     
     p1Ref.current = 50
@@ -62,23 +65,25 @@ export default function Pong() {
     lastTimeRef.current = gameNow()
   }
 
-  const handleScore = (scorer: 'p1' | 'ai') => {
+  const handleScore = useCallback((scorer: 'p1' | 'ai'): boolean => {
     scoreRef.current[scorer] += 1
     setScore({ ...scoreRef.current })
     
     if (scoreRef.current[scorer] >= WIN_SCORE) {
       setWinner(scorer)
+      gameStateRef.current = 'gameover'
       setGameState('gameover')
       // Save 1 if win, 0 if lose
       saveScore(gameMeta, scorer === 'p1' ? 1 : 0)
+      return false
     } else {
       resetBall(scorer === 'ai') // serve to loser
       lastTimeRef.current = gameNow()
-      requestRef.current = requestAnimationFrame(update)
+      return true
     }
-  }
+  }, [resetBall])
 
-  const update = useCallback((time: number) => {
+  const update = useCallback(function tick(time: number) {
     if (gameStateRef.current !== 'playing') return
     
     if (lastTimeRef.current !== null) {
@@ -116,10 +121,14 @@ export default function Pong() {
       
       // Scoring
       if (y > 105) {
-        handleScore('ai')
+        if (handleScore('ai')) {
+          requestRef.current = requestAnimationFrame(tick)
+        }
         return
       } else if (y < -5) {
-        handleScore('p1')
+        if (handleScore('p1')) {
+          requestRef.current = requestAnimationFrame(tick)
+        }
         return
       }
       
@@ -135,8 +144,8 @@ export default function Pong() {
     }
     
     lastTimeRef.current = time
-    requestRef.current = requestAnimationFrame(update)
-  }, [])
+    requestRef.current = requestAnimationFrame(tick)
+  }, [handleScore])
 
   // Game-loop driver
   useEffect(() => {

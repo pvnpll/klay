@@ -32,17 +32,19 @@ export default function Stack() {
 
   const [blocks, setBlocks] = useState<Block[]>([])
   const [activeBlock, setActiveBlock] = useState<Block | null>(null)
+  const [offset, setOffset] = useState(0)
 
   const blocksRef = useRef<Block[]>([])
   const activeRef = useRef<Block | null>(null)
   const dirRef = useRef(1)
   const speedRef = useRef(60) // width units per second
-  const offsetRef = useRef(0) // camera y offset
   
   const requestRef = useRef<number | null>(null)
   const lastTimeRef = useRef<number | null>(null)
   const gameStateRef = useRef(gameState)
-  gameStateRef.current = gameState
+  useEffect(() => {
+    gameStateRef.current = gameState
+  }, [gameState])
 
   const startGame = () => {
     const baseBlock = {
@@ -59,8 +61,9 @@ export default function Stack() {
     
     setScore(0)
     setIsNewBest(false)
+    gameStateRef.current = 'playing'
     setGameState('playing')
-    offsetRef.current = 0
+    setOffset(0)
     speedRef.current = 50
     
     lastTimeRef.current = gameNow()
@@ -82,7 +85,7 @@ export default function Stack() {
     setActiveBlock(activeRef.current)
   }
 
-  const update = useCallback((time: number) => {
+  const update = useCallback(function tick(time: number) {
     if (gameStateRef.current !== 'playing') return
     
     if (lastTimeRef.current !== null && activeRef.current) {
@@ -100,7 +103,7 @@ export default function Stack() {
     }
     
     lastTimeRef.current = time
-    requestRef.current = requestAnimationFrame(update)
+    requestRef.current = requestAnimationFrame(tick)
   }, [])
 
   const handleTap = () => {
@@ -125,6 +128,7 @@ export default function Stack() {
     
     if (overlapWidth <= 0) {
       // Complete miss
+      gameStateRef.current = 'gameover'
       setGameState('gameover')
       if (requestRef.current) cancelAnimationFrame(requestRef.current)
       const { isNewBest, bestScore: newBest } = saveScore(gameMeta, score)
@@ -161,7 +165,7 @@ export default function Stack() {
     
     // Adjust camera offset if stack gets too high
     if (blocksRef.current.length > 5) {
-      offsetRef.current += 1
+      setOffset(o => o + 1)
     }
     
     spawnActiveBlock(finalBlock.id + 1, newWidth)
@@ -222,7 +226,7 @@ export default function Stack() {
 
           <div 
             className="absolute bottom-0 w-full h-full transition-transform duration-300 ease-out"
-            style={{ transform: `translateY(${offsetRef.current * 8}%)` }}
+            style={{ transform: `translateY(${offset * 8}%)` }}
           >
             {blocks.map((b, i) => (
               <div

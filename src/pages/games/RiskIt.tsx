@@ -27,7 +27,9 @@ export default function RiskIt() {
   const roundRef = useRef(1)
   const scoreRef = useRef(0)
   const gameStateRef = useRef(gameState)
-  gameStateRef.current = gameState
+  useEffect(() => {
+    gameStateRef.current = gameState
+  }, [gameState])
 
   const TOTAL_ROUNDS = 5
 
@@ -61,11 +63,20 @@ export default function RiskIt() {
     crashRef.current = crash
     setMultiplier(1.00)
     multRef.current = 1.00
+    gameStateRef.current = 'playing'
     setGameState('playing')
     startTimeRef.current = gameNow()
   }
 
-  const update = useCallback((time: number) => {
+  const endGame = useCallback((finalScore: number) => {
+    gameStateRef.current = 'gameover'
+    setGameState('gameover')
+    const { isNewBest, bestScore: newBest } = saveScore(gameMeta, finalScore)
+    setIsNewBest(isNewBest)
+    setBestScore(newBest)
+  }, [])
+
+  const update = useCallback(function tick(time: number) {
     if (gameStateRef.current !== 'playing') return
     
     const elapsed = (time - startTimeRef.current) / 1000
@@ -76,6 +87,7 @@ export default function RiskIt() {
     if (newMult >= crashRef.current) {
       // Crashed!
       setMultiplier(crashRef.current)
+      gameStateRef.current = 'crashed'
       setGameState('crashed')
       
       if (roundRef.current >= TOTAL_ROUNDS) {
@@ -86,8 +98,8 @@ export default function RiskIt() {
     
     multRef.current = newMult
     setMultiplier(newMult)
-    requestRef.current = requestAnimationFrame(update)
-  }, [])
+    requestRef.current = requestAnimationFrame(tick)
+  }, [endGame])
 
   useEffect(() => {
     if (gameState === 'playing') {
@@ -104,18 +116,12 @@ export default function RiskIt() {
     const bankedScore = Math.floor(100 * multRef.current)
     scoreRef.current += bankedScore
     setScore(scoreRef.current)
+    gameStateRef.current = 'banked'
     setGameState('banked')
     
     if (roundRef.current >= TOTAL_ROUNDS) {
       endGame(scoreRef.current)
     }
-  }
-
-  const endGame = (finalScore: number) => {
-    setGameState('gameover')
-    const { isNewBest, bestScore: newBest } = saveScore(gameMeta, finalScore)
-    setIsNewBest(isNewBest)
-    setBestScore(newBest)
   }
 
   let statusColor = 'text-white'

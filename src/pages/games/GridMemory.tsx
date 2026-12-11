@@ -7,6 +7,17 @@ import { saveScore, getStats } from '../../utils/storage'
 
 const gameMeta = GAMES.find(g => g.id === 'grid-memory')!
 
+const generateRandomTiles = (size: number, numTiles: number): number[] => {
+  const newTiles: number[] = []
+  while (newTiles.length < numTiles) {
+    const r = Math.floor(Math.random() * (size * size))
+    if (!newTiles.includes(r)) {
+      newTiles.push(r)
+    }
+  }
+  return newTiles
+}
+
 export default function GridMemory() {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => () => { if (timerRef.current) clearTimeout(timerRef.current) }, [])
@@ -38,13 +49,7 @@ export default function GridMemory() {
     // Number of tiles to remember increases with score
     const numTiles = Math.min(Math.floor(currentScore / 2) + 3, Math.floor((size * size) / 2))
     
-    const newTiles: number[] = []
-    while (newTiles.length < numTiles) {
-      const r = Math.floor(Math.random() * (size * size))
-      if (!newTiles.includes(r)) {
-        newTiles.push(r)
-      }
-    }
+    const newTiles = generateRandomTiles(size, numTiles)
     setActiveTiles(newTiles)
     
     // Show tiles for a bit, then hide

@@ -1,5 +1,5 @@
 import { gameInterval as setInterval, clearGameTimer as clearInterval, gameTimeout as setTimeout, isGamePaused } from '../../utils/gameClock'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { GameLayout } from '../../components/GameLayout'
 import { GameResult } from '../../components/GameResult'
 import { GAMES } from '../../data/games'
@@ -15,6 +15,22 @@ const COLORS = [
   { name: 'PURPLE', class: 'text-purple-500' }
 ]
 
+const createRound = () => {
+  const randomWord = COLORS[Math.floor(Math.random() * COLORS.length)]
+  
+  // Most of the time it should be mismatched to be hard
+  const matchChance = 0.2
+  let randomColor
+  if (Math.random() < matchChance) {
+    randomColor = randomWord
+  } else {
+    const filtered = COLORS.filter(c => c.name !== randomWord.name)
+    randomColor = filtered[Math.floor(Math.random() * filtered.length)]
+  }
+  
+  return { word: randomWord, color: randomColor }
+}
+
 export default function StroopTest() {
   const [gameState, setGameState] = useState<'idle' | 'playing' | 'gameover'>('idle')
   const [score, setScore] = useState(0)
@@ -29,27 +45,28 @@ export default function StroopTest() {
   const [isNewBest, setIsNewBest] = useState(false)
 
   const timerRef = useRef<number | null>(null)
+  const scoreRef = useRef(0)
+  const timeLeftRef = useRef(60)
+
+  const handleGameOver = useCallback((finalScore: number) => {
+    if (timerRef.current) clearInterval(timerRef.current)
+    setGameState('gameover')
+    const { isNewBest, bestScore: newBest } = saveScore(gameMeta, finalScore)
+    setIsNewBest(isNewBest)
+    setBestScore(newBest)
+  }, [])
 
   const generateRound = () => {
-    const randomWord = COLORS[Math.floor(Math.random() * COLORS.length)]
-    
-    // Most of the time it should be mismatched to be hard
-    const matchChance = 0.2
-    let randomColor
-    if (Math.random() < matchChance) {
-      randomColor = randomWord
-    } else {
-      let filtered = COLORS.filter(c => c.name !== randomWord.name)
-      randomColor = filtered[Math.floor(Math.random() * filtered.length)]
-    }
-    
-    setCurrentWord(randomWord)
-    setCurrentColorClass(randomColor)
+    const next = createRound()
+    setCurrentWord(next.word)
+    setCurrentColorClass(next.color)
   }
 
   const startGame = () => {
     setGameState('playing')
+    scoreRef.current = 0
     setScore(0)
+    timeLeftRef.current = 45
     setTimeLeft(45)
     setIsNewBest(false)
     generateRound()
@@ -58,38 +75,39 @@ export default function StroopTest() {
   useEffect(() => {
     if (gameState === 'playing') {
       timerRef.current = setInterval(() => {
-        setTimeLeft(t => Math.max(0, t - 1))
+        const nextTime = Math.max(0, timeLeftRef.current - 1)
+        timeLeftRef.current = nextTime
+        setTimeLeft(nextTime)
+        if (nextTime <= 0) {
+          handleGameOver(scoreRef.current)
+        }
       }, 1000)
     }
     return () => {
       if (timerRef.current) clearInterval(timerRef.current)
     }
-  }, [gameState])
-
-  useEffect(() => {
-    if (gameState === 'playing' && timeLeft <= 0) handleGameOver(score)
-  }, [gameState, timeLeft, score])
-
-  const handleGameOver = (finalScore: number) => {
-    setGameState('gameover')
-    const { isNewBest, bestScore: newBest } = saveScore(gameMeta, finalScore)
-    setIsNewBest(isNewBest)
-    setBestScore(newBest)
-  }
+  }, [gameState, handleGameOver])
 
   const handleColorClick = (colorName: string) => {
     if (timeLeft <= 0 || gameState !== 'playing') return
     
     // We must match the INK color (currentColorClass)
     if (colorName === currentColorClass.name) {
-      setScore(s => s + 1)
+      const nextScore = scoreRef.current + 1
+      scoreRef.current = nextScore
+      setScore(nextScore)
       generateRound()
     } else {
-      setTimeLeft(t => Math.max(0, t - 3)) // -3s penalty
+      const nextTime = Math.max(0, timeLeftRef.current - 3)
+      timeLeftRef.current = nextTime
+      setTimeLeft(nextTime) // -3s penalty
       const el = document.getElementById('stroop-container')
       if (el) {
         el.classList.add('bg-red-500/30')
         setTimeout(() => el.classList.remove('bg-red-500/30'), 200)
+      }
+      if (nextTime <= 0) {
+        handleGameOver(scoreRef.current)
       }
     }
   }

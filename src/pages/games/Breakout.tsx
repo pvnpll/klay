@@ -44,7 +44,9 @@ export default function Breakout() {
   const requestRef = useRef<number | null>(null)
   const lastTimeRef = useRef<number | null>(null)
   const gameStateRef = useRef(gameState)
-  gameStateRef.current = gameState
+  useEffect(() => {
+    gameStateRef.current = gameState
+  }, [gameState])
 
   const paddleW = 20
   const ballR = 2
@@ -79,6 +81,7 @@ export default function Breakout() {
       scoreRef.current = 0
     }
     setLevel(lvl)
+    gameStateRef.current = 'playing'
     setGameState('playing')
     setIsNewBest(false)
     
@@ -104,7 +107,7 @@ export default function Breakout() {
     lastTimeRef.current = gameNow()
   }
 
-  const update = useCallback((time: number) => {
+  const update = useCallback(function tick(time: number) {
     if (gameStateRef.current !== 'playing') return
     
     if (lastTimeRef.current !== null) {
@@ -134,6 +137,7 @@ export default function Breakout() {
       
       // Floor collision (Death)
       if (y >= 100) {
+        gameStateRef.current = 'gameover'
         setGameState('gameover')
         const { isNewBest, bestScore: newBest } = saveScore(gameMeta, scoreRef.current)
         setIsNewBest(isNewBest)
@@ -180,6 +184,7 @@ export default function Breakout() {
         setBricks([...bricksRef.current])
         // Check win
         if (!bricksRef.current.some(b => b.active)) {
+          gameStateRef.current = 'won'
           setGameState('won')
           return
         }
@@ -187,7 +192,7 @@ export default function Breakout() {
     }
     
     lastTimeRef.current = time
-    requestRef.current = requestAnimationFrame(update)
+    requestRef.current = requestAnimationFrame(tick)
   }, [])
 
   // Single game-loop driver: starts whenever gameState becomes playing.

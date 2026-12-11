@@ -26,9 +26,24 @@ const ICONS = {
   sun: Sun
 }
 
+const createShuffledDeck = (): Card[] => {
+  const newCards: Card[] = []
+  let idCounter = 0
+  SYMBOLS.forEach(symbol => {
+    newCards.push({ id: idCounter++, symbol, isFlipped: false, isMatched: false })
+    newCards.push({ id: idCounter++, symbol, isFlipped: false, isMatched: false })
+  })
+
+  for (let i = newCards.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[newCards[i], newCards[j]] = [newCards[j], newCards[i]]
+  }
+  return newCards
+}
+
 export default function Memory() {
   const [gameState, setGameState] = useState<GameState>('ready')
-  const [cards, setCards] = useState<Card[]>([])
+  const [cards, setCards] = useState<Card[]>(createShuffledDeck)
   const [flippedIds, setFlippedIds] = useState<number[]>([])
   const [moves, setMoves] = useState(0)
   const [timeElapsed, setTimeElapsed] = useState(0)
@@ -46,29 +61,17 @@ export default function Memory() {
   const [isProcessing, setIsProcessing] = useState(false)
 
   useEffect(() => {
-    initGame()
-    return () => { stopTimer(); if (pairTimer.current) clearTimeout(pairTimer.current) }
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current)
+      if (pairTimer.current) clearTimeout(pairTimer.current)
+    }
   }, [])
 
   const initGame = () => {
     stopTimer()
     if (pairTimer.current) clearTimeout(pairTimer.current)
     
-    // Create 4 pairs
-    let newCards: Card[] = []
-    let idCounter = 0
-    SYMBOLS.forEach(symbol => {
-      newCards.push({ id: idCounter++, symbol, isFlipped: false, isMatched: false })
-      newCards.push({ id: idCounter++, symbol, isFlipped: false, isMatched: false })
-    })
-
-    // Shuffle
-    for (let i = newCards.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1))
-      ;[newCards[i], newCards[j]] = [newCards[j], newCards[i]]
-    }
-
-    setCards(newCards)
+    setCards(createShuffledDeck())
     setFlippedIds([])
     setMoves(0)
     setTimeElapsed(0)

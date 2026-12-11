@@ -31,11 +31,14 @@ export default function DontTouchRed() {
   const targetsRef = useRef<Target[]>([])
   const scoreRef = useRef(0)
   const gameStateRef = useRef(gameState)
-  gameStateRef.current = gameState
+  useEffect(() => {
+    gameStateRef.current = gameState
+  }, [gameState])
   const lastSpawnRef = useRef<number>(0)
   const idCounter = useRef(0)
 
   const startGame = () => {
+    gameStateRef.current = 'playing'
     setGameState('playing')
     setScore(0)
     scoreRef.current = 0
@@ -46,16 +49,17 @@ export default function DontTouchRed() {
     setMessage('')
   }
 
-  const handleGameOver = (msg: string) => {
+  const handleGameOver = useCallback((msg: string) => {
+    gameStateRef.current = 'gameover'
     setGameState('gameover')
     setMessage(msg)
     if (requestRef.current) cancelAnimationFrame(requestRef.current)
     const { isNewBest, bestScore: newBest } = saveScore(gameMeta, scoreRef.current)
     setIsNewBest(isNewBest)
     setBestScore(newBest)
-  }
+  }, [])
 
-  const update = useCallback((time: number) => {
+  const update = useCallback(function tick(time: number) {
     if (gameStateRef.current !== 'playing') return
     
     // Spawn new targets
@@ -101,8 +105,8 @@ export default function DontTouchRed() {
     targetsRef.current = currentTargets
     setTargets([...currentTargets])
     
-    requestRef.current = requestAnimationFrame(update)
-  }, [])
+    requestRef.current = requestAnimationFrame(tick)
+  }, [handleGameOver])
 
   useEffect(() => {
     if (gameState === 'playing') {
